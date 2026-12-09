@@ -1,6 +1,6 @@
-FROM stefanprodan/alpine-base:latest
+FROM alpine:latest
 
-RUN apk --no-cache add git
+RUN apk --no-cache add bash curl git
 
 COPY src/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
