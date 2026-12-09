@@ -34,7 +34,6 @@ INDEX_DIR=${14}
 
 CHARTS=()
 CHARTS_TMP_DIR=$(mktemp -d)
-REPO_ROOT=$(git rev-parse --show-toplevel)
 REPO_URL=""
 
 main() {
