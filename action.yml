@@ -6,8 +6,11 @@ branding:
   color: 'blue'
 inputs:
   token:
-    description: "GitHub token"
-    required: true
+    description: "GitHub token, required unless `ssh_key` is set"
+    required: false
+  ssh_key:
+    description: "SSH private key of a deploy key with write access, used instead of `token`"
+    required: false
   charts_dir:
     description: "The charts directory, defaults to `charts`"
     required: false
