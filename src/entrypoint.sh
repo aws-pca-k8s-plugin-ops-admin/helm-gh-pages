@@ -34,7 +34,6 @@ INDEX_DIR=${14}
 
 CHARTS=()
 CHARTS_TMP_DIR=$(mktemp -d)
-REPO_ROOT=$(git rev-parse --show-toplevel)
 REPO_URL=""
 
 main() {
@@ -70,8 +69,14 @@ main() {
     CHARTS_URL="${CHARTS_URL}/${TARGET_DIR}"
   fi
 
-  if [[ -z "$REPO_URL" ]]; then
+  if [[ -n "$INPUT_SSH_KEY" ]]; then
+      setup_ssh
+      REPO_URL="git@github.com:${OWNER}/${REPOSITORY}.git"
+  elif [[ -n "$GITHUB_TOKEN" ]]; then
       REPO_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${OWNER}/${REPOSITORY}"
+  else
+      echo "One of token or ssh_key must be set" >&2
+      exit 1
   fi
 
   if [[ -z "$COMMIT_USERNAME" ]]; then
@@ -94,6 +99,20 @@ main() {
   fi
   package
   upload
+}
+
+# The key arrives as INPUT_SSH_KEY rather than a positional argument so that it never
+# appears on the docker run command line.
+setup_ssh() {
+  SSH_DIR=$(mktemp -d)
+  trap 'rm -rf "${SSH_DIR}"' EXIT
+  (umask 077 && printf '%s\n' "${INPUT_SSH_KEY}" > "${SSH_DIR}/key")
+  # github.com host keys, from https://api.github.com/meta
+  cat > "${SSH_DIR}/known_hosts" <<'KNOWN_HOSTS'
+github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
+KNOWN_HOSTS
+  export GIT_SSH_COMMAND="ssh -i ${SSH_DIR}/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${SSH_DIR}/known_hosts"
 }
 
 locate() {
