@@ -172,6 +172,7 @@ upload() {
   git checkout ${BRANCH}
 
   charts=$(cd ${CHARTS_TMP_DIR} && ls *.tgz | xargs)
+  digests=$(cd ${CHARTS_TMP_DIR} && sha256sum *.tgz)
 
   mkdir -p ${TARGET_DIR}
 
@@ -191,6 +192,12 @@ upload() {
 
   git commit -m "Publish $charts"
   git push origin ${BRANCH}
+
+  if [[ $(echo "$digests" | wc -l) -eq 1 ]]; then
+    echo "chart_digest=${digests%% *}" >> "$GITHUB_OUTPUT"
+  else
+    echo "Not setting chart_digest: published more than one chart ($charts)"
+  fi
 
   popd >& /dev/null
   rm -rf $tmpDir
